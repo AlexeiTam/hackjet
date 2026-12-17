@@ -329,6 +329,9 @@ use the copy as the "active pool".
 
       final_jets.push_back(active[indices_min[0]]);
       
+      ClustHistoryStep step = {"isolate", active[indices_min[0]].id, {}};
+      clustering_history.push_back(step);
+
       std::swap(active[indices_min[0]], active[active.size()-1]);
       active.pop_back();
           
@@ -337,6 +340,9 @@ use the copy as the "active pool".
       //merge jets; remove merged jets and return result to active pool
       
       MJet new_jet = active[indices_min[0]] + active[indices_min[1]];
+
+      ClustHistoryStep step = {"merge", active[indices_min[0]].id, active[indices_min[1]].id};
+      clustering_history.push_back(step);
 
       std::swap(active[indices_min[1]], active[active.size() - 1]);
       active.pop_back();
@@ -379,7 +385,91 @@ if (thresholding) {
 
 //GhostJetPopulator
 
+std::vector<MJet> GhostJetPopulator(std::vector<MJet> jet_input, double y_min, double y_max, int ny, double phi_min, double phi_max, int nphi, double epsil = 1e-6, int version=1) {
+    /*
 
+    Populates a set of input jets with ghosts jets. In particular, takes jet_input set,
+  and adds a series of ny*nphi many ghost jets in a uniform (y,phi) grid.
+
+  Parameters:
+      jet_input (std::vector<MJet>): List of input jets.
+      y_min, y_max (double): rapidity (y) bounds of the uniform (y,phi) grid where ghost jets are populated.
+      phi_min, phi_max (double): phi-bounds of the uniform (y,phi) grid where ghost jets are populated.
+      ny, nphi (int): number of ghost jets populated along y,phi axis respectively, resulting in N = ny*nphi many ghost jets.
+
+      epsil (double): Energy of ghost jet, by default a soft, massless jet, with E = |p|= epsil.
+
+      version (-1 or 1): alternating between versions of ghost jet indexing.
+
+  Returns:
+      list: List of input jets with added ghost jets.
+    
+
+    */
+
+    std::vector<std::vector<double>> y_phi_coordinates;
+
+    double y_axis[ny];
+    double phi_axis[nphi];
+
+    for (int i = 0; i < ny; i++) { y_axis[i] = y_min + (i)*((y_max - y_min)/(ny-1)); }
+    for (int i = 0; i < nphi; i++) {phi_axis[i] = phi_min + (i)*((phi_max - phi_min)/(nphi-1)); }
+
+    
+    for (double phi_elem : phi_axis) {
+
+      for (double y_elem : y_axis) {
+
+        y_phi_coordinates.push_back({y_elem, phi_elem});
+
+      }
+
+    }    
+
+
+    double pz_ghost, pT_ghost, px_ghost, py_ghost;
+    std::vector<MJet> gj_set = jet_input;
+
+    std::vector<int> gjcount = {0};
+
+    for (std::vector<double> y_phi_element : y_phi_coordinates) {
+
+      /*
+
+      to obtain 4-momenta components from energy E and y,phi coordinates:
+
+      pz = E*tanh(y)
+      pT = sqrt(E^2 - pz^2)
+      px = pT*cos(phi)
+      py = pT*sin(phi)
+      
+      note: y = y_phi_element[0]; phi = y_phi_element[1]
+      */
+      
+      gjcount[0] += 1;
+
+      pz_ghost = epsilon*( std::tanh(y_phi_element[0]) );
+      pT_ghost = std::sqrt(epsilon*epsilon - pz_ghost*pz_ghost);
+      px_ghost = pT_ghost*( std::cos(y_phi_element[1]) );
+      py_ghost = pT_ghost*( std::sin(y_phi_element[1]) );
+
+      if (version == 1) {
+        gjcount[0] += (jet_input.size() - 1);
+      } else if (version == -1) {
+        gjcount[0] = (-1)*gjcount
+      } else {
+        throw std::invalid_argument("Invalid value for version parameter.");
+      }
+
+      gj_set.push_back(MJet(epsilon, px_ghost, py_ghost, pz_ghost, gjcount));
+      
+    }
+        
+    
+
+
+    return gj_set; 
+}
 
 
 
