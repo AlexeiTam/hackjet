@@ -5,9 +5,11 @@
 #include <algorithm>
 #include <limits>
 
-#include <TGraph.h>
-#include <TCanvas.h>
-#include <TFile.h>
+#include "TGraph.h"
+#include "TCanvas.h"
+#include "TFile.h"
+#include "TTree.h"
+#include "TBranch.h"
 
 
 ////////// Phi-wrapping //////////
@@ -448,29 +450,78 @@ std::vector<MJet> GhostJetPopulator(std::vector<MJet> jet_input, double y_min, d
       
       gjcount[0] += 1;
 
-      pz_ghost = epsilon*( std::tanh(y_phi_element[0]) );
-      pT_ghost = std::sqrt(epsilon*epsilon - pz_ghost*pz_ghost);
+      pz_ghost = epsil*( std::tanh(y_phi_element[0]) );
+      pT_ghost = std::sqrt(epsil*epsil - pz_ghost*pz_ghost);
       px_ghost = pT_ghost*( std::cos(y_phi_element[1]) );
       py_ghost = pT_ghost*( std::sin(y_phi_element[1]) );
 
       if (version == 1) {
         gjcount[0] += (jet_input.size() - 1);
       } else if (version == -1) {
-        gjcount[0] = (-1)*gjcount
+        gjcount[0] = (-1)*gjcount[0];
       } else {
         throw std::invalid_argument("Invalid value for version parameter.");
       }
 
-      gj_set.push_back(MJet(epsilon, px_ghost, py_ghost, pz_ghost, gjcount));
+      gj_set.push_back(MJet(epsil, px_ghost, py_ghost, pz_ghost, gjcount));
       
     }
         
-    
-
 
     return gj_set; 
 }
 
+
+
+////////// SIFT //////////
+
+
+/*
+
+NOTE TO SELF:
+
+function checklist:
+
+d_ij_SIFT(j1, j2) -- pairwise distance
+epsil_param(jet1, jet2) -- to determine whether to cluster, drop, isolate
+SIFT(j_initial, thresholding=False, pT_threshold=0.0, eta_threshold=0.0)
+  --the actual clustering function
+
+*/
+
+double d_ij_SIFT(MJet j1, MJet j2) {
+
+  return ( 2*(((j1.E)*(j2.E)) - ((j1.px)*(j2.px)) - ((j1.py)*(j2.py)) - ((j1.pz)*(j2.pz))) )/(( ((j1.E)*(j1.E)) - ((j1.pz)*(j1.pz)) ) + ( ((j2.E)*(j2.E)) - ((j2.pz)*(j2.pz))));
+
+}
+
+
+int epsil_param(MJet j1, MJet j2) {
+
+  int out_num;
+  double epsilval, E_T_A, E_T_B;
+
+  E_T_A = std::sqrt( ((j1.pT())*(j1.pT())) + ((j1.m())*(j1.m())));
+  E_T_B = std::sqrt( ((j2.pT())*(j2.pT())) + ((j2.m())*(j2.m())));
+
+
+  return 0;
+
+}
+
+
+
+////////// I/O //////////
+
+
+/*
+
+NOTE TO SELF: need to read/write TTrees with:
+
+"E", "px", "py", "pz", "id", "pT", "eta", "phi"
+
+
+*/
 
 
 

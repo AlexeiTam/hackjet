@@ -91,8 +91,9 @@ int main() {
     std::cout << "\n";
   
   }
-
-  GhostJetPopulator(lastjets);  
+  
+  std::vector<MJet> ghostedjetpack;
+  ghostedjetpack = GhostJetPopulator(lastjets, -10.0, 10.0, 10, -5.0, 5.0, 5);  
   
     
 }
