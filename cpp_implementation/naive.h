@@ -498,14 +498,39 @@ double d_ij_SIFT(MJet j1, MJet j2) {
 
 int epsil_param(MJet j1, MJet j2) {
 
-  int out_num;
-  double epsilval, E_T_A, E_T_B;
+  int out_epsil;
+  double E_T_A, E_T_B;
 
   E_T_A = std::sqrt( ((j1.pT())*(j1.pT())) + ((j1.m())*(j1.m())));
   E_T_B = std::sqrt( ((j2.pT())*(j2.pT())) + ((j2.m())*(j2.m())));
 
+  double dist = d_ij_SIFT(j1, j2);
 
-  return 0;
+  out_epsil = ( E_T_A*E_T_B )/((E_T_A*E_T_A) + (E_T_B*E_T_B));
+  out_epsil = (2.0*out_epsil)*(2.0*out_epsil);
+
+  if ( dist >= 1){
+    
+    return 2;
+
+  } else if (){
+
+    return 1;
+
+  } else {
+
+    return 0;
+  
+  }
+ 
+
+}
+
+
+
+void SIFT() {
+
+  std::cout << "We're very sorry, but the naive SIFT C++ implementation is still in progress.  Your patience and consideration is greatly appreciated!" << std::endl;
 
 }
 
@@ -523,8 +548,46 @@ NOTE TO SELF: need to read/write TTrees with:
 
 */
 
+std::vector<MJet> JetReader(std::string filename){
+
+  //obtain TFile
+  std::unique_ptr<TFile> f(TFile::Open(filename));
+  if (!f || f->IsZombie()) {  return {}; }
+
+  TTree* tree = (TTree*)f->Get("pdEventTree");
+  double E, px, py, pz, pT, eta, phi;
+  std::vector<int> id;
+
+  tree->SetBranchAddress("E", &E);
+  tree->SetBranchAddress("px", &px);
+  tree->SetBranchAddress("py", &py);
+  tree->SetBranchAddress("pz", &pz);
+  tree->SetBranchAddress("id", &id);
+  tree->SetBranchAddress("pT", &pT);
+  tree->SetBranchAddress("eta", &eta);
+  tree->SetBranchAddress("phi", &phi);
 
 
+  //begin constructing MJets to return, by iterating over each TTree row
+  std::vector<MJet> outputvec;
+  for ( Long64_t i = 0; i < tree->GetEntries(); i++) {
+    tree->GetEntry(i);
+    outputvec.emplace_back(MJet(E,px,py,pz,id));
+
+  }
+
+  return outputvec;
+
+}
+
+
+  void JetWriter() {
+
+    
+  std::cout << "We're very sorry, but the naive SIFT C++ implementation is still in progress.  Your patience and consideration is greatly appreciated!" << std::endl;
+
+
+  }
 
 
 
