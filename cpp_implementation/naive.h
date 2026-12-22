@@ -581,11 +581,42 @@ std::vector<MJet> JetReader(std::string filename){
 }
 
 
-  void JetWriter() {
+  void JetWriter(std::string filename, std::string treename, std::vector<MJet> written_jets) {
+
+  
+    std::unique_ptr<TFile> TreeFile( TFile::Open(filename) );
+    TTree* tree = new TTree("tree", treename);
+
+    double E_in, px_in, py_in, pz_in, pT_in, eta_in, phi_in;
+    std::vector<int> id_in;
+
+    tree->Branch("E", &E_in);
+    tree->Branch("px", &px_in);
+    tree->Branch("py", &py_in);
+    tree->Branch("pz", &pz_in);
+    tree->Branch("id", &id_in);
+    tree->Branch("pT", &pT_in);
+    tree->Branch("eta", &eta_in);
+    tree->Branch("phi", &phi_in);
+
+    for (MJet wjet : written_jets) {
+
+      E_in = wjet.E;
+      px_in = wjet.px;
+      py_in = wjet.py;
+      pz_in = wjet.pz;
+      id_in = wjet.id;
+
+      pT_in = wjet.pT();
+      eta_in = wjet.eta();
+      phi_in = wjet.phi();
+      tree->Write();
+
+    }
+    
+    TreeFile->Close();
 
     
-  std::cout << "We're very sorry, but the naive SIFT C++ implementation is still in progress.  Your patience and consideration is greatly appreciated!" << std::endl;
-
 
   }
 
