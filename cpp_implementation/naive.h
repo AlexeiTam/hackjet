@@ -513,7 +513,7 @@ int epsil_param(MJet j1, MJet j2) {
     
     return 2;
 
-  } else if (){
+  } else if ( dist > out_epsil){
 
     return 1;
 
@@ -528,11 +528,63 @@ int epsil_param(MJet j1, MJet j2) {
 
 
 
-void SIFT() {
+void SIFT(std::vector<MJet> j_initial, std::vector<MJet>& final_jets, std::vector<ClustHistoryStep>& clustering_history, bool thresholding=false, double pT_threshold = 0.0, double eta_threshold = 0.00) {
+
+
+  std::vector<MJet> active = j_initial;
+  
+  while (active.size() > 0) {
+
+    //setup
+    double d_min = std::numeric_limits<double>::infinity();
+  
+    int indices_min[2];
+
+    indices_min[0] = -1;
+    indices_min[1] = -1;
+  
+    double dij;
+
+
+    //double-loop over all possible active jet pairs
+
+    for (int i = 0; i < active.size(); i++){
+
+      for (int j = i+1; j < active.size(); j++){
+
+        dij = d_ij_SIFT(active[i], active[j]);
+
+        if (dij < d_min){
+          d_min = dij;
+          indices_min[0] = i;
+          indices_min[1] = j;
+        }        
+
+
+      } //end of j-loop
+    
+    } //end of i-loop
+
+    int idx1 = indices_min[0];
+    int idx2 = indices_min[1];
+    if (idx1 < idx2){
+      int tmp_idx = idx1;
+      idx1 = idx2;
+      idx2 = tmp_idx;
+    } //likely unnecessary, but can't be too careful
+
+
+    bool cdi_condition = epsil_param(active[idx1], active[idx2]); //to determine whether to cluster, drop, or isolate (cdi)
+    
+    if (cdi_condition == 2){
+      //
+    }
+
+  } //end of active loop
 
   std::cout << "We're very sorry, but the naive SIFT C++ implementation is still in progress.  Your patience and consideration is greatly appreciated!" << std::endl;
 
-}
+} //end of SIFT function
 
 
 
@@ -548,7 +600,7 @@ NOTE TO SELF: need to read/write TTrees with:
 
 */
 
-std::vector<MJet> JetReader(std::string filename){
+std::vector<MJet> JetReader(TString filename){
 
   //obtain TFile
   std::unique_ptr<TFile> f(TFile::Open(filename));
@@ -581,7 +633,7 @@ std::vector<MJet> JetReader(std::string filename){
 }
 
 
-  void JetWriter(std::string filename, std::string treename, std::vector<MJet> written_jets) {
+  void JetWriter(TString filename, TString treename, std::vector<MJet> written_jets) {
 
   
     std::unique_ptr<TFile> TreeFile( TFile::Open(filename) );
