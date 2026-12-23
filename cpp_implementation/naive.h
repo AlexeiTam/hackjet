@@ -577,6 +577,8 @@ void SIFT(std::vector<MJet> j_initial, std::vector<MJet>& final_jets, std::vecto
     MJet j_2 = active[idx2];
 
     bool cdi_condition = epsil_param(active[idx1], active[idx2]); //to determine whether to cluster, drop, or isolate (cdi)
+
+    ClustHistoryStep step;
     
     if (cdi_condition == 2){
       //ISOLATE: promote the two selected jets to final state, and remove them from 'active' pool
@@ -587,6 +589,10 @@ void SIFT(std::vector<MJet> j_initial, std::vector<MJet>& final_jets, std::vecto
       active.pop_back();      
       std::swap(active[idx1], active[active.size() - 1]); 
       active.pop_back();
+    
+      step = {"isolate", j_1.id, j_2.id};
+      clustering_history.push_back(step);
+      
 
     } else if (cdi_condition == 1){
       //DROP: drop softer jet in pair (by E_T), keep harder jet in the 'active' pool
@@ -597,10 +603,15 @@ void SIFT(std::vector<MJet> j_initial, std::vector<MJet>& final_jets, std::vecto
       if (ET1 >= ET2){  
         std::swap(active[idx2], active[active.size() - 1]);
         active.pop_back();
+        step = {"drop", j_2.id, {}};
+        clustering_history.push_back(step);
         
       } else {
         std::swap(active[idx1], active[active.size() - 1]);
         active.pop_back();
+
+        step = {"drop", j_1.id, {}};
+        clustering_history.push_back(step);
       }
     
     } else {
@@ -611,14 +622,22 @@ void SIFT(std::vector<MJet> j_initial, std::vector<MJet>& final_jets, std::vecto
       std::swap(active[idx1], active[active.size() - 1]);  
       active.pop_back();   
 
-      active.push_back(j_1+j_2);   
+      active.push_back(j_1+j_2);
+
+      step = {"merge", j_1.id, j_2.id};
+      clustering_history.push_back(step);   
       
     
     }
 
   } //end of active loop
 
-  //Note to self: continue thresholding and clustering_history features
+  if (thresholding){
+    std::erase_if( final_jets , [pT_threshold](MJet finjet){ return finjet.pT() < pT_threshold ; }); //removing all final-state jets with insufficient pT
+    std::erase_if( final_jets , [eta_threshold](MJet finjet){ return std::abs(finjet.eta()) > eta_threshold ;}); //removing all final-state jets too forward in beam
+  }
+
+
 } //end of SIFT function
 
 
