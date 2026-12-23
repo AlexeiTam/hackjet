@@ -572,18 +572,53 @@ void SIFT(std::vector<MJet> j_initial, std::vector<MJet>& final_jets, std::vecto
       idx1 = idx2;
       idx2 = tmp_idx;
     } //likely unnecessary, but can't be too careful
-
+    
+    MJet j_1 = active[idx1];
+    MJet j_2 = active[idx2];
 
     bool cdi_condition = epsil_param(active[idx1], active[idx2]); //to determine whether to cluster, drop, or isolate (cdi)
     
     if (cdi_condition == 2){
-      //
+      //ISOLATE: promote the two selected jets to final state, and remove them from 'active' pool
+      final_jets.push_back(j_1);
+      final_jets.push_back(j_2);
+    
+      std::swap(active[idx2], active[active.size() - 1]);
+      active.pop_back();      
+      std::swap(active[idx1], active[active.size() - 1]); 
+      active.pop_back();
+
+    } else if (cdi_condition == 1){
+      //DROP: drop softer jet in pair (by E_T), keep harder jet in the 'active' pool
+      
+      ET1 = ((j_1.E)*(j_1.E)) - ((j_1.pz)*(j_1.pz));
+      ET2 = ((j_2.E)*(j_2.E)) - ((j_2.pz)*(j_2.pz));
+      
+      if (ET1 >= ET2){  
+        std::swap(active[idx2], active[active.size() - 1]);
+        active.pop_back();
+        
+      } else {
+        std::swap(active[idx1], active[active.size() - 1]);
+        active.pop_back();
+      }
+    
+    } else {
+      //CLUSTER: combine j_1 and j_2 to form j_3; remove j_1 and j_2 from active pool and add j_3 to the 'active'
+      
+      std::swap(active[idx2], active[active.size() - 1]);
+      active.pop_back();      
+      std::swap(active[idx1], active[active.size() - 1]);  
+      active.pop_back();   
+
+      active.push_back(j_1+j_2);   
+      
+    
     }
 
   } //end of active loop
 
-  std::cout << "We're very sorry, but the naive SIFT C++ implementation is still in progress.  Your patience and consideration is greatly appreciated!" << std::endl;
-
+  //Note to self: continue thresholding and clustering_history features
 } //end of SIFT function
 
 
